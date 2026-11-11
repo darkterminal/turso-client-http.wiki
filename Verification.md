@@ -9,7 +9,8 @@ composer install
 ./vendor/bin/pest
 ```
 
-- **60 tests, 103 assertions — all green.**
+- **60 tests, 103 assertions — all green**, plus **2 live Turso Cloud
+  tests (11 assertions)** which run when cloud credentials are set.
 - The suite re-seeds a pristine database at bootstrap (drops all tables,
   recreates schema from `tests/_files/database/01_create_table.sql`, inserts
   the fixture files in sorted order, then creates `artists_backup`).
@@ -18,6 +19,28 @@ composer install
 - The suite expects `libsql-server` on `127.0.0.1:8081` by default; override
   with `DB_URL`/`DB_TOKEN`. CI provisions a seeded sqld service container
   automatically.
+
+## Live Turso Cloud tests
+
+`tests/Feature/TursoCloudConnectionTest.php` runs against a real Turso Cloud
+database when both variables are set (skipped otherwise, e.g. in CI):
+
+```dotenv
+TURSO_CLOUD_DB_URL=libsql://<db>-<org>.turso.io
+TURSO_CLOUD_DB_TOKEN=<token>
+```
+
+What they cover:
+
+- connectivity + `SELECT sqlite_version()` (`3.47.0` observed),
+- typed round trip through the Hrana v3 codec (`int` / `float` / `text` /
+  `NULL`),
+- transactions (`deferred` commit visible after `commit()`, not after
+  `rollback()`).
+
+Each test creates and drops its own table (`turso_http_cloud_proof_<rand>`)
+and always attempts cleanup in `finally`, so it is safe to run repeatedly
+against the same cloud database.
 
 ## CI matrix
 
@@ -30,7 +53,8 @@ composer install
 | 8.5 | ✅ |
 
 `composer.lock` resolves against PHP 8.3 (`config.platform.php = 8.3`), so
-all three legs install the same dependency set.
+all three legs install the same dependency set. The Turso Cloud tests skip
+in CI (no credentials there).
 
 ## Laravel 12 end to end (`docker/laravel-proof/`)
 
@@ -49,13 +73,19 @@ docker/laravel-proof/proof.sh          # all three
 docker/laravel-proof/proof.sh 8.4      # one version
 ```
 
+## HTTP error behavior
+
+Non-2xx responses (`401` / `403` / `404`) throw a catchable
+`Darkterminal\TursoHttp\core\LibSQLError` carrying the server's `error`
+message when present (e.g. `HTTP 404: route not found: ["version"]` for the
+sqld-only-`/version` endpoint on Turso Cloud). They are never silently
+returned as data.
+
 ## What is **not** proven
 
-- Offline / journaled-write modes against Turso Cloud or sqld — out of scope,
-  not supported (see [Known Limitations](Known-Limitations)).
-- Live Turso Cloud behavior — CI runs against a local, empty `sqld`, not a
-  cloud database.
-- DATETIME conversion across every possible stored format — only the
-  exact `Y-m-d H:i:s` + known timezone path is code-verified.
+- Offline / journaled-write modes against Turso Cloud or sqld — out of
+  scope, not supported (see [Known Limitations](Known-Limitations)).
+- DATETIME conversion across every possible stored format — only the exact
+  `Y-m-d H:i:s` + known timezone path is code-verified.
 - `DB_STRICT_QUERY=true` explain paths — present in code, not covered by the
   test suite.

@@ -20,7 +20,9 @@ these pages is aspirational. Where something is not verified, it is marked
 | Laravel | 12 (auto-discovered provider + facade, publishable config) |
 
 Verified by: Pest suite (60 tests / 103 assertions) on every push to `main`,
-and `docker/laravel-proof` (5/5 assertions, Laravel 12, PHP 8.3/8.4/8.5).
+a live Turso Cloud run (2 tests / 11 assertions — set
+`TURSO_CLOUD_DB_URL` / `TURSO_CLOUD_DB_TOKEN`), and `docker/laravel-proof`
+(5/5 assertions, Laravel 12, PHP 8.3/8.4/8.5).
 
 ## Pages
 
@@ -50,9 +52,14 @@ It is **not**:
 
 ## Current status
 
-- **v3.0.0** is released (minimum PHP 8.3; Hrana v2 and v3 responses handled
-  uniformly — v3 typed cells are decoded once at result-construction time).
+- **v3.0.1** is the latest release (minimum PHP 8.3; Hrana v2 and v3 responses
+  handled uniformly — v3 typed cells are decoded once at
+  result-construction time; HTTP errors surface as catchable
+  `LibSQLError` exceptions).
 - CI is green on **PHP 8.3 / 8.4 / 8.5** on every push to `main`.
+- Live **Turso Cloud** verification runs when cloud credentials are set
+  (`TURSO_CLOUD_DB_URL` / `TURSO_CLOUD_DB_TOKEN` — env-gated, skipped
+  otherwise): connectivity, typed-value round trip, transactions.
 - The Laravel proof harness is green on all three PHP versions.
 - Official releases and notes: see the
   [Releases](https://github.com/darkterminal/turso-client-http/releases) page.

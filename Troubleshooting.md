@@ -27,6 +27,21 @@ Then use `DB_URL=http://127.0.0.1:8081` and a token (see
 - The URL points at the wrong database (`libsql://<db>-<org>.turso.io`).
 - A local-only test token is being used against Turso Cloud (or vice versa) —
   those are different authorities.
+- The library throws `LibSQLError` with the server's message for these — if
+  you are catching nothing, the exception text tells you which case it was.
+
+## Turso Cloud: `/version` returns HTTP 404
+
+`GET /version` exists only on self-hosted `libsql-server` (`sqld`). Against
+Turso Cloud, `LibSQL::version()` throws a catchable `LibSQLError`
+(`HTTP 404: route not found: ["version"]`). To check live connectivity from
+cloud, use the pipeline:
+
+```php
+$v = $db->query('SELECT sqlite_version() AS v')->fetchArray(
+    \Darkterminal\TursoHttp\LibSQL::LIBSQL_ASSOC
+)[0]['v'];
+```
 
 ## Facade throws "Class not found" / provider missing
 

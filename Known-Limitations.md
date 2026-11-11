@@ -18,12 +18,25 @@ sync semantics (`.sync()`, local WAL drain). A plain HTTP client cannot
 participate, so **these modes are unsupported** and untested — use the native
 extension instead.
 
-## Errors are exceptions, not silent
+## Live Turso Cloud vs sqld — `/version`
 
-Server-side errors throw
-`Darkterminal\TursoHttp\core\LibSQLError`. There is no `die()` / `exit()` in
-the library; catch what you need. (Earlier releases in the 2.x line died with
-an `echo` — upgrading is recommended.)
+The `GET /version` route exists only on a self-hosted `libsql-server`
+(`sqld 0.24.33 …`). **Turso Cloud returns HTTP 404** (`route not found`) for
+the same call — `LibSQL::version()` therefore throws a catchable
+`LibSQLError` against Turso Cloud. Use the pipeline
+(`SELECT sqlite_version()`) for portable connectivity checks. This package's
+own test suite proves cloud connectivity via the latter.
+
+## HTTP errors and failures
+
+Any non-2xx response (`401` / `403` / `404`, …) throws
+`Darkterminal\TursoHttp\core\LibSQLError` with the server's `error` message
+when present (e.g. `HTTP 404: route not found: ["version"]`). Server-side
+pipeline errors (e.g. `no such table: …`, returned with HTTP 200) also throw
+the same exception. There is no `die()` / `exit()` in the library; catch what
+you need. Errors are never silently returned as data.
+(Earlier releases in the 2.x line died with an `echo` — upgrading is
+recommended.)
 
 ## DATETIME handling
 
